@@ -1,0 +1,566 @@
+<!DOCTYPE html>
+<html lang="sl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>📝 Listki</title>
+    
+    <!-- PWA Meta Tags -->
+    <meta name="description" content="Aplikacija za hitre zapiske in opombe">
+    <meta name="theme-color" content="#ffd700">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Listki">
+    
+    <!-- PWA Manifest -->
+    <link rel="manifest" href="manifest-listki.json">
+    
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #ffd89b 0%, #19547b 100%);
+            min-height: 100vh;
+            padding: 20px 10px;
+            padding-bottom: 100px;
+        }
+
+        .header {
+            text-align: center;
+            color: white;
+            margin-bottom: 20px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+
+        h1 {
+            font-size: 2.5em;
+            margin-bottom: 5px;
+        }
+
+        .subtitle {
+            font-size: 1em;
+            opacity: 0.9;
+        }
+
+        .add-note-container {
+            background: white;
+            border-radius: 15px;
+            padding: 15px;
+            margin-bottom: 20px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+        }
+
+        .note-input {
+            width: 100%;
+            padding: 15px;
+            padding-right: 70px; /* Prostor za mikrofon */
+            border: 2px solid #ddd;
+            border-radius: 10px;
+            font-size: 1em;
+            resize: vertical;
+            min-height: 80px;
+            font-family: inherit;
+        }
+
+        .note-input:focus {
+            outline: none;
+            border-color: #ffd700;
+        }
+
+        .color-picker {
+            display: flex;
+            gap: 10px;
+            margin: 15px 0;
+            flex-wrap: wrap;
+        }
+
+        .color-option {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            border: 3px solid transparent;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .color-option:hover {
+            transform: scale(1.1);
+        }
+
+        .color-option.selected {
+            border-color: #333;
+            transform: scale(1.2);
+        }
+
+        .add-btn {
+            width: 100%;
+            padding: 15px;
+            background: linear-gradient(135deg, #ffd700 0%, #ffed4e 100%);
+            border: none;
+            border-radius: 10px;
+            font-size: 1.1em;
+            font-weight: bold;
+            color: #333;
+            cursor: pointer;
+            box-shadow: 0 4px 10px rgba(255, 215, 0, 0.3);
+            transition: all 0.3s;
+        }
+
+        .add-btn:active {
+            transform: scale(0.98);
+        }
+
+        .voice-btn {
+            position: absolute;
+            right: 10px;
+            top: 10px;
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            border: none;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            font-size: 1.5em;
+            cursor: pointer;
+            box-shadow: 0 4px 10px rgba(102, 126, 234, 0.3);
+            transition: all 0.3s;
+            z-index: 10;
+        }
+
+        .voice-btn:hover {
+            transform: scale(1.1);
+        }
+
+        .voice-btn:active {
+            transform: scale(0.95);
+        }
+
+        .voice-btn.listening {
+            background: linear-gradient(135deg, #ff4444 0%, #cc0000 100%);
+            animation: pulse-red 1s infinite;
+        }
+
+        @keyframes pulse-red {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+        }
+
+        .voice-status {
+            position: absolute;
+            right: 70px;
+            top: 15px;
+            background: rgba(255, 68, 68, 0.9);
+            color: white;
+            padding: 10px 15px;
+            border-radius: 20px;
+            font-size: 0.9em;
+            font-weight: bold;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.2);
+            animation: fadeIn 0.3s;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateX(20px); }
+            to { opacity: 1; transform: translateX(0); }
+        }
+
+        .pulse {
+            width: 10px;
+            height: 10px;
+            background: white;
+            border-radius: 50%;
+            animation: pulse-dot 1s infinite;
+        }
+
+        @keyframes pulse-dot {
+            0%, 100% { transform: scale(1); opacity: 1; }
+            50% { transform: scale(1.5); opacity: 0.5; }
+        }
+
+        .notes-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .note {
+            background: white;
+            border-radius: 10px;
+            padding: 15px;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.2);
+            position: relative;
+            min-height: 120px;
+            cursor: pointer;
+            transition: all 0.3s;
+            word-wrap: break-word;
+        }
+
+        .note:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 6px 15px rgba(0,0,0,0.3);
+        }
+
+        .note-content {
+            font-size: 0.95em;
+            line-height: 1.4;
+            color: #333;
+            margin-bottom: 10px;
+            white-space: pre-wrap;
+        }
+
+        .note-footer {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 0.75em;
+            color: #666;
+            margin-top: 10px;
+            padding-top: 10px;
+            border-top: 1px solid rgba(0,0,0,0.1);
+        }
+
+        .note-time {
+            font-size: 0.85em;
+            opacity: 0.7;
+        }
+
+        .delete-btn {
+            background: #ff4444;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            padding: 5px 10px;
+            font-size: 0.85em;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .delete-btn:hover {
+            background: #cc0000;
+        }
+
+        .empty-state {
+            text-align: center;
+            color: white;
+            padding: 40px 20px;
+            font-size: 1.2em;
+            opacity: 0.8;
+        }
+
+        .stats {
+            background: rgba(255,255,255,0.2);
+            backdrop-filter: blur(10px);
+            border-radius: 15px;
+            padding: 15px;
+            text-align: center;
+            color: white;
+            margin-bottom: 20px;
+            font-weight: bold;
+        }
+
+        /* PWA Install Button */
+        #installContainer {
+            position: fixed;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 1000;
+            display: none;
+        }
+
+        #installButton {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 25px;
+            padding: 15px 30px;
+            font-size: 1em;
+            font-weight: bold;
+            cursor: pointer;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.3);
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+        }
+
+        /* Responsive */
+        @media (max-width: 600px) {
+            .notes-grid {
+                grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+                gap: 10px;
+            }
+
+            h1 {
+                font-size: 2em;
+            }
+        }
+
+        /* Colors */
+        .yellow { background: #fff9c4; }
+        .pink { background: #f8bbd0; }
+        .blue { background: #bbdefb; }
+        .green { background: #c8e6c9; }
+        .purple { background: #e1bee7; }
+        .orange { background: #ffe0b2; }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>📝 LISTKI</h1>
+        <p class="subtitle">Vaši hitri zapisi</p>
+    </div>
+
+    <!-- Install Button -->
+    <div id="installContainer">
+        <button id="installButton">📱 NAMESTI APLIKACIJO</button>
+    </div>
+
+    <!-- Stats -->
+    <div class="stats">
+        📊 Skupaj zapiskov: <span id="noteCount">0</span>
+    </div>
+
+    <!-- Add Note -->
+    <div class="add-note-container">
+        <div style="position: relative;">
+            <textarea 
+                id="noteInput" 
+                class="note-input" 
+                placeholder="Napišite nov zapisek ali uporabite mikrofon..."
+                maxlength="500"
+            ></textarea>
+            <button id="voiceBtn" class="voice-btn" onclick="toggleVoiceInput()" title="Govorno vnašanje">
+                🎤
+            </button>
+            <div id="voiceStatus" class="voice-status" style="display: none;">
+                <div class="pulse"></div>
+                Poslušam...
+            </div>
+        </div>
+        
+        <div class="color-picker">
+            <div class="color-option yellow selected" data-color="yellow" title="Rumena"></div>
+            <div class="color-option pink" data-color="pink" title="Rožnata"></div>
+            <div class="color-option blue" data-color="blue" title="Modra"></div>
+            <div class="color-option green" data-color="green" title="Zelena"></div>
+            <div class="color-option purple" data-color="purple" title="Vijolična"></div>
+            <div class="color-option orange" data-color="orange" title="Oranžna"></div>
+        </div>
+
+        <button class="add-btn" onclick="addNote()">➕ DODAJ LISTEK</button>
+    </div>
+
+    <!-- Notes Grid -->
+    <div class="notes-grid" id="notesGrid"></div>
+
+    <!-- Empty State -->
+    <div class="empty-state" id="emptyState" style="display: none;">
+        💭 Še nimate nobenih zapiskov.<br>
+        Začnite pisati zgoraj!
+    </div>
+
+    <script>
+        // PWA Installation
+        let deferredPrompt;
+        const installButton = document.getElementById('installButton');
+        const installContainer = document.getElementById('installContainer');
+
+        window.addEventListener('beforeinstallprompt', (e) => {
+            e.preventDefault();
+            deferredPrompt = e;
+            installContainer.style.display = 'block';
+        });
+
+        installButton.addEventListener('click', async () => {
+            if (!deferredPrompt) return;
+            deferredPrompt.prompt();
+            const { outcome } = await deferredPrompt.userChoice;
+            console.log(`User response: ${outcome}`);
+            deferredPrompt = null;
+            installContainer.style.display = 'none';
+        });
+
+        window.addEventListener('appinstalled', () => {
+            console.log('PWA installed');
+            installContainer.style.display = 'none';
+            deferredPrompt = null;
+        });
+
+        // Service Worker Registration
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('./service-worker-listki.js')
+                    .then(reg => console.log('Service Worker registered'))
+                    .catch(err => console.log('Service Worker registration failed'));
+            });
+        }
+
+        // Notes functionality
+        let selectedColor = 'yellow';
+        let notes = JSON.parse(localStorage.getItem('listki-notes')) || [];
+
+        // Speech Recognition
+        let recognition;
+        let isListening = false;
+
+        if ('webkitSpeechRecognition' in window || 'SpeechRecognition' in window) {
+            const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+            recognition = new SpeechRecognition();
+            recognition.lang = 'sl-SI'; // Slovenščina
+            recognition.continuous = false;
+            recognition.interimResults = true;
+
+            recognition.onstart = () => {
+                isListening = true;
+                document.getElementById('voiceBtn').classList.add('listening');
+                document.getElementById('voiceStatus').style.display = 'flex';
+            };
+
+            recognition.onresult = (event) => {
+                let transcript = '';
+                for (let i = event.resultIndex; i < event.results.length; i++) {
+                    transcript += event.results[i][0].transcript;
+                }
+                document.getElementById('noteInput').value = transcript;
+            };
+
+            recognition.onend = () => {
+                isListening = false;
+                document.getElementById('voiceBtn').classList.remove('listening');
+                document.getElementById('voiceStatus').style.display = 'none';
+            };
+
+            recognition.onerror = (event) => {
+                console.error('Speech recognition error:', event.error);
+                isListening = false;
+                document.getElementById('voiceBtn').classList.remove('listening');
+                document.getElementById('voiceStatus').style.display = 'none';
+                
+                if (event.error === 'not-allowed') {
+                    alert('⚠️ Prosim, dovolite dostop do mikrofona v nastavitvah brskalnika!');
+                } else if (event.error === 'no-speech') {
+                    alert('🎤 Nisem slišal ničesar. Poskusite ponovno.');
+                } else {
+                    alert('⚠️ Napaka pri govornem vnašanju: ' + event.error);
+                }
+            };
+        }
+
+        function toggleVoiceInput() {
+            if (!recognition) {
+                alert('⚠️ Vaš brskalnik ne podpira govornega vnašanja.\n\nPoskusite:\n- Chrome\n- Safari (iOS/macOS)\n- Edge');
+                return;
+            }
+
+            if (isListening) {
+                recognition.stop();
+            } else {
+                recognition.start();
+            }
+        }
+
+        // Color selection
+        document.querySelectorAll('.color-option').forEach(option => {
+            option.addEventListener('click', function() {
+                document.querySelectorAll('.color-option').forEach(o => o.classList.remove('selected'));
+                this.classList.add('selected');
+                selectedColor = this.dataset.color;
+            });
+        });
+
+        // Add note
+        function addNote() {
+            const input = document.getElementById('noteInput');
+            const content = input.value.trim();
+            
+            if (!content) {
+                alert('⚠️ Prosim, vnesite besedilo!');
+                return;
+            }
+
+            const note = {
+                id: Date.now(),
+                content: content,
+                color: selectedColor,
+                timestamp: new Date().toLocaleString('sl-SI')
+            };
+
+            notes.unshift(note);
+            saveNotes();
+            input.value = '';
+            renderNotes();
+        }
+
+        // Delete note
+        function deleteNote(id) {
+            if (confirm('Želite izbrisati ta listek?')) {
+                notes = notes.filter(note => note.id !== id);
+                saveNotes();
+                renderNotes();
+            }
+        }
+
+        // Save to localStorage
+        function saveNotes() {
+            localStorage.setItem('listki-notes', JSON.stringify(notes));
+        }
+
+        // Render notes
+        function renderNotes() {
+            const grid = document.getElementById('notesGrid');
+            const emptyState = document.getElementById('emptyState');
+            const noteCount = document.getElementById('noteCount');
+
+            noteCount.textContent = notes.length;
+
+            if (notes.length === 0) {
+                grid.innerHTML = '';
+                emptyState.style.display = 'block';
+                return;
+            }
+
+            emptyState.style.display = 'none';
+            
+            grid.innerHTML = notes.map(note => `
+                <div class="note ${note.color}">
+                    <div class="note-content">${escapeHtml(note.content)}</div>
+                    <div class="note-footer">
+                        <span class="note-time">${note.timestamp}</span>
+                        <button class="delete-btn" onclick="deleteNote(${note.id})">🗑️</button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // Escape HTML
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        // Enter key to add note
+        document.getElementById('noteInput').addEventListener('keydown', function(e) {
+            if (e.key === 'Enter' && e.ctrlKey) {
+                addNote();
+            }
+        });
+
+        // Initial render
+        renderNotes();
+    </script>
+</body>
+</html>
